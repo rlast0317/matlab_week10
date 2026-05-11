@@ -1,0 +1,568 @@
+# matlab_week10
+
+% 1번 문제 시작
+clear; clc;
+
+% (a) t와 f(t)를 계산한 뒤 그래프 그리기
+t = 0:0.01:30;
+f = exp(-0.12*t) .* sin(5*t) + 0.3*cos(2*t);
+
+figure;
+plot(t, f, 'b-', 'LineWidth', 1.5);
+hold on; % (b)를 위해 hold on 적용
+
+% (b) 보조곡선 u(t), l(t) 계산 및 함께 표시
+u = exp(-0.12*t) + 0.3;
+l = -exp(-0.12*t) - 0.3;
+
+plot(t, u, 'r--');
+plot(t, l, 'r--');
+
+% (c) find를 이용하여 국소 최대값 후보 index 찾기
+% 양쪽 이웃값이 존재하는 k=2 부터 끝에서 두 번째 요소까지 탐색
+k = 2:length(f)-1; 
+% 조건을 만족하는 인덱스 찾기 (k 배열 내에서의 위치이므로 실제 인덱스는 +1)
+idx = find(f(k) > f(k-1) & f(k) > f(k+1));
+max_idx = idx + 1;
+
+% (d) 국소 최대값 후보들을 그래프 위에 원 표시로 나타내기
+plot(t(max_idx), f(max_idx), 'mo', 'MarkerSize', 6, 'MarkerFaceColor', 'm');
+hold off;
+
+% (가독성을 위한 그래프 설정 추가)
+title('Graph of f(t) and Local Maxima');
+xlabel('t'); ylabel('f(t)');
+legend('f(t)', 'u(t)', 'l(t)', 'Local Maxima');
+grid on;
+
+% (e) 국소 최대값 후보들의 값과 f(t)값을 table 형태로 출력
+t_max = t(max_idx)'; % 열벡터로 변환
+f_max = f(max_idx)'; % 열벡터로 변환
+
+disp('[(e) 국소 최대값 결과 출력]');
+ResultTable = table(t_max, f_max, 'VariableNames', {'t_value', 'f_t_value'});
+disp(ResultTable);
+
+
+% 2번 문제 시작
+clear; clc;
+
+% x, y 범위 설정 및 격자(meshgrid) 생성
+x = -5:0.05:5;
+y = -5:0.05:5;
+[X, Y] = meshgrid(x, y);
+
+% (a) 원소별 연산을 사용하여 행렬 Z 계산
+% 행렬 간 곱셈과 나눗셈, 거듭제곱이므로 반드시 .*, ./, .^ 를 사용해야 합니다.
+Z = sin(X .* Y) ./ (1 + X.^2 + Y.^2);
+
+% 그래프를 나란히 비교하기 위해 1x2 subplot 생성
+figure;
+
+% (b) mesh를 이용한 3차원 그래프 그리기
+subplot(1, 2, 1);
+mesh(X, Y, Z);
+title('(b) Mesh Graph of Z');
+xlabel('x'); ylabel('y'); zlabel('z');
+
+% (c) contour를 이용한 등고선 그래프 그리기 (등고선 개수 25 지정)
+subplot(1, 2, 2);
+contour(X, Y, Z, 25);
+title('(c) Contour Graph of Z');
+xlabel('x'); ylabel('y');
+grid on;
+
+% (d) abs(Z)와 max를 이용하여 |Z|의 최댓값 구하기
+% Z(:)를 사용하여 2차원 배열을 1차원으로 쫙 펼친 후 최댓값을 찾습니다.
+max_abs_Z = max(abs(Z(:)));
+
+disp('[(d) |Z|의 최댓값 결과]');
+fprintf('|Z|의 최댓값: %.4f\n\n', max_abs_Z);
+
+% (e) ind2sub를 이용하여 Z가 최대가 되는 위치의 x좌표와 y좌표 출력
+% 먼저 Z 자체의 최댓값을 가지는 선형 인덱스(linear index)를 찾습니다.
+[~, max_idx] = max(Z(:)); 
+
+% 선형 인덱스를 행(row), 열(col) 인덱스로 변환합니다.
+[row, col] = ind2sub(size(Z), max_idx);
+
+% 해당 행과 열 인덱스를 이용하여 X와 Y 좌표값을 추출합니다.
+max_x = X(row, col);
+max_y = Y(row, col);
+
+disp('[(e) Z가 최대가 되는 위치 결과]');
+fprintf('Z가 최대가 되는 좌표: (x, y) = (%.4f, %.4f)\n', max_x, max_y);
+
+
+% 3번 문제 시작
+clear; clc;
+
+% 행렬 A 정의
+A = [7, 2, 1; 2, 6, -2; 1, -2, 5];
+
+% (a) eig를 이용하여 고유벡터 행렬 V와 고유값 행렬 D 구하기
+[V, D] = eig(A);
+
+% (b) diag를 이용하여 고유값들을 벡터로 추출하기
+eigenvalues = diag(D);
+
+% (c) max를 이용하여 가장 큰 고유값(lambda_max)과 위치 index 구하기
+[lambda_max, max_idx] = max(eigenvalues);
+
+% (d) 가장 큰 고유값에 대응하는 고유벡터 v를 V에서 추출하기
+% V의 각 '열(column)'이 고유벡터이므로, 행은 전체(:)를 선택하고 열은 max_idx를 선택합니다.
+v = V(:, max_idx);
+
+% (e) norm을 이용하여 v를 단위벡터로 변환하기
+v_unit = v / norm(v);
+
+% (f) A*v - lambda_max*v 를 계산하여 영벡터에 가까운지 확인하기
+% (e)에서 구한 단위벡터(v_unit)를 사용하여 식을 검증합니다.
+verification_vec = A * v_unit - lambda_max * v_unit;
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(a) 고유벡터 행렬 V와 고유값 행렬 D]');
+disp('V ='); disp(V);
+disp('D ='); disp(D);
+
+disp('[(b) 고유값 벡터]');
+disp(eigenvalues);
+
+fprintf('[(c) 가장 큰 고유값 및 인덱스]\n');
+fprintf('lambda_max = %.4f (index: %d)\n\n', lambda_max, max_idx);
+
+disp('[(d) 가장 큰 고유값에 대응하는 고유벡터 v]');
+disp(v);
+
+disp('[(e) 단위벡터로 변환된 고유벡터 v_unit]');
+disp(v_unit);
+
+disp('[(f) A*v - lambda_max*v 결과 (영벡터에 수렴하는지 확인)]');
+disp(verification_vec);
+
+% 4번 문제 시작
+clear; clc;
+
+% 데이터 행렬 X 정의 (알려주신 정확한 수치 반영)
+X = [2, 5, 1;
+     4, 8, 3;
+     6, 11, 7;
+     9, 15, 10;
+     13, 20, 14];
+
+% (a) mean(X)를 이용하여 각 열의 평균 계산
+mean_X = mean(X);
+
+% (b) 각 열 평균을 제거한 중심화 행렬 X_c 계산
+% MATLAB의 브로드캐스팅(자동 배열 확장)을 통해 각 행에서 자동으로 평균 벡터가 빼집니다.
+X_c = X - mean_X;
+
+% (c) S = X_c' * X_c 계산 (산포 행렬 Scatter Matrix)
+S = X_c' * X_c;
+
+% (d) eig(S)를 이용하여 S의 고유값 계산
+% (f)에서 고유벡터가 필요하므로 [V, D] 형태로 반환받습니다.
+[V_S, D_S] = eig(S);
+eigenvalues_S = diag(D_S); % 대각 행렬에서 고유값만 벡터로 추출
+
+% (e) max를 이용하여 가장 큰 고유값 찾기
+[max_eig_val, max_eig_idx] = max(eigenvalues_S);
+
+% (f) 가장 큰 고유값에 대응하는 고유벡터 출력
+% 고유벡터 행렬 V_S에서 가장 큰 고유값의 인덱스에 해당하는 열(column) 전체를 추출합니다.
+max_eig_vec = V_S(:, max_eig_idx);
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(a) 각 열의 평균 mean_X]');
+disp(mean_X);
+
+disp('[(b) 중심화 행렬 X_c]');
+disp(X_c);
+
+disp('[(c) 산포 행렬 S (X_c'' * X_c)]');
+disp(S);
+
+disp('[(d) S의 고유값]');
+disp(eigenvalues_S);
+
+fprintf('[(e) 가장 큰 고유값]\n');
+fprintf('%.4f\n\n', max_eig_val);
+
+disp('[(f) 가장 큰 고유값에 대응하는 고유벡터]');
+disp(max_eig_vec);
+
+% 5번 문제 시작
+clear; clc;
+
+% (a) 계수행렬 A와 상수벡터 b 정의
+% 방정식의 x, y, z 계수를 행렬로 만들고, 우변의 상수를 열벡터로 만듭니다.
+A = [ 5,  2, -1;
+     -2,  6,  3;
+      1, -1,  7];
+b = [8; 5; 12];
+
+% (b) inv(A)*b 를 이용하여 해 x1 구하기
+x1 = inv(A) * b;
+
+% (c) A\b (역슬래시) 를 이용하여 해 x2 구하기
+x2 = A \ b;
+
+% (d) x1 - x2 를 계산하여 두 계산 방법의 결과 차이 구하기
+diff_x = x1 - x2;
+
+% (e) det(A)를 계산하여 행렬식 구하기
+det_A = det(A);
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(a) 계수행렬 A와 상수벡터 b]');
+disp('A ='); disp(A);
+disp('b ='); disp(b);
+
+disp('[(b) inv(A)*b 를 이용한 해 x1]');
+disp(x1);
+
+disp('[(c) A\b 를 이용한 해 x2]');
+disp(x2);
+
+disp('[(d) 두 계산 결과의 차이 (x1 - x2)]');
+disp(diff_x);
+% 차이가 10^-15 수준으로 매우 작게 나올 텐데, 이는 부동소수점 연산 오차이며 사실상 0(동일한 해)을 의미합니다.
+
+fprintf('[(e) 행렬식 det(A) 계산 및 해의 유일성 판단]\n');
+fprintf('det(A) = %.4f\n', det_A);
+
+% if문을 사용하여 det(A)가 0인지 아닌지에 따라 판단 문구 자동 출력
+if abs(det_A) > 1e-10 % 부동소수점 오차를 고려하여 0이 아님을 판별
+    disp('계산 결과가 0이 아니므로 역행렬이 존재하며, 해가 유일하게 존재합니다.');
+else
+    disp('계산 결과가 0이므로 역행렬이 존재하지 않으며, 해가 유일하지 않습니다.');
+end
+
+% 6번 문제 시작
+clear; clc;
+
+% x, y 범위 설정
+x = -6:0.05:6;
+y = -6:0.05:6;
+
+% (a) meshgrid를 이용하여 X, Y를 만들고 Z 계산
+[X, Y] = meshgrid(x, y);
+
+% 원소별 곱셈(.*) 및 거듭제곱(.^) 연산자 사용 필수
+Z = exp(-0.08 * (X.^2 + Y.^2)) .* cos(3*X) .* sin(2*Y);
+
+% 그래프를 나란히 보기 위해 1x2 subplot 생성
+figure;
+
+% (b) surf를 이용하여 3차원 표면 그래프 그리기
+subplot(1, 2, 1);
+surf(X, Y, Z);
+% shading interp; % (선택사항) 표면을 부드럽게 칠하려면 주석 해제
+title('(b) Surface Graph of Z');
+xlabel('x'); ylabel('y'); zlabel('z');
+
+% (c) contour를 이용하여 등고선 그래프 그리기 (등고선 30개)
+subplot(1, 2, 2);
+contour(X, Y, Z, 30);
+title('(c) Contour Graph of Z');
+xlabel('x'); ylabel('y');
+grid on;
+
+% (d) Z의 최대값과 최소값 구하기
+% max와 min 함수는 1차원 벡터에서 위치 인덱스도 함께 반환하므로 이를 활용합니다.
+[max_val, max_idx] = max(Z(:));
+[min_val, min_idx] = min(Z(:));
+
+% (e) ind2sub를 이용하여 최대값/최소값이 발생하는 좌표 찾기
+% 최대값 좌표 변환
+[row_max, col_max] = ind2sub(size(Z), max_idx);
+x_max = X(row_max, col_max);
+y_max = Y(row_max, col_max);
+
+% 최소값 좌표 변환
+[row_min, col_min] = ind2sub(size(Z), min_idx);
+x_min = X(row_min, col_min);
+y_min = Y(row_min, col_min);
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(d) Z의 최대값과 최소값]');
+fprintf('최대값: %.4f\n', max_val);
+fprintf('최소값: %.4f\n\n', min_val);
+
+disp('[(e) 최대값과 최소값이 발생하는 좌표]');
+fprintf('최대값 발생 위치: (x, y) = (%.4f, %.4f)\n', x_max, y_max);
+fprintf('최소값 발생 위치: (x, y) = (%.4f, %.4f)\n', x_min, y_min);
+
+% 7번 문제 시작
+clear; clc;
+
+% 데이터 입력
+n = [50, 100, 200, 400, 800, 1600];
+T = [14, 19, 30, 51, 92, 170];
+
+% (d) 세 그래프를 1x3 subplot으로 배치
+figure;
+
+% (a) plot을 이용한 일반 그래프
+subplot(1, 3, 1);
+plot(n, T, 'o-', 'LineWidth', 1.5);
+title('(a) plot');
+xlabel('n'); ylabel('T');
+grid on;
+
+% (b) semilogx를 이용한 x축 로그 그래프
+subplot(1, 3, 2);
+semilogx(n, T, 'o-', 'LineWidth', 1.5);
+title('(b) semilogx');
+xlabel('n'); ylabel('T');
+grid on;
+
+% (c) semilogy를 이용한 y축 로그 그래프
+subplot(1, 3, 3);
+semilogy(n, T, 'o-', 'LineWidth', 1.5);
+title('(c) semilogy');
+xlabel('n'); ylabel('T');
+grid on;
+
+
+% [(e) 가장 직선에 가까운 그래프 선택]
+% 세 그래프 중 점들이 가장 직선에 가깝게 보이는 그래프는 **일반 그래프(plot)**입니다. 
+% (이유: n이 증가할 때 T의 증가량 변화를 살펴보면, 기울기(ΔT/Δn)가 약 0.1로 거의 일정하게 유지되는 1차 함수(선형) 관계를 띠고 있기 때문입니다.)
+
+% 8번 문제 시작
+clear; clc;
+
+% 시간 t 범위 설정
+t = 0:0.01:24;
+
+% 전력 사용량 함수 P(t) 계산
+P = 50 + 18 * sin((pi * t) / 12) + 6 * cos((pi * t) / 4);
+
+% (b), (c) max(P)를 이용하여 최대 전력 사용량과 그 발생 시간(index 활용) 구하기
+[max_P, max_idx] = max(P);
+t_max = t(max_idx);
+
+% (d) min(P)를 이용하여 최소 전력 사용량과 그 발생 시간 구하기
+[min_P, min_idx] = min(P);
+t_min = t(min_idx);
+
+% (a) t와 P(t) 그래프 그리기
+figure;
+plot(t, P, 'k-', 'LineWidth', 1.5);
+hold on;
+
+% (e) 최대점과 최소점을 그래프 위에 서로 다른 marker로 표시하기
+% 최대점은 빨간색 위쪽 삼각형(^), 최소점은 파란색 아래쪽 삼각형(v)으로 표시
+plot(t_max, max_P, 'r^', 'MarkerSize', 8, 'MarkerFaceColor', 'r');
+plot(t_min, min_P, 'bv', 'MarkerSize', 8, 'MarkerFaceColor', 'b');
+
+% 그래프 꾸미기 (가독성 향상)
+title('하루 시간에 따른 전력 사용량 모델링');
+xlabel('시간 t (hour)');
+ylabel('전력 사용량 P(t)');
+legend('전력 사용량 P(t)', '최대 사용량', '최소 사용량', 'Location', 'best');
+grid on;
+hold off;
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(b), (c) 최대 전력 사용량 및 발생 시간]');
+fprintf('최대 전력 사용량: %.4f\n', max_P);
+fprintf('발생 시간: %.2f 시\n\n', t_max);
+
+disp('[(d) 최소 전력 사용량 및 발생 시간]');
+fprintf('최소 전력 사용량: %.4f\n', min_P);
+fprintf('발생 시간: %.2f 시\n', t_min);
+
+% 9번 문제 시작
+clear; clc;
+
+% 데이터 행렬 X 정의 (5x3 크기)
+X = [1, 3, 0;
+     2, 5, 1;
+     4, 8, 3;
+     7, 12, 5;
+     11, 17, 9];
+
+% (a) 세 열벡터를 각각 x1, x2, x3로 정의
+% 콜론(:) 연산자를 사용하여 각 열(column) 전체를 추출합니다.
+x1 = X(:, 1);
+x2 = X(:, 2);
+x3 = X(:, 3);
+
+% (b) 내적(dot)과 norm을 이용하여 x1, x2 사이의 각도(degree) 계산
+% 코사인 제2법칙 변형: cos(theta) = dot(A,B) / (norm(A)*norm(B))
+% acosd 함수를 사용하면 역코사인 값을 라디안이 아닌 'degree(도)' 단위로 바로 반환합니다.
+theta_12 = acosd(dot(x1, x2) / (norm(x1) * norm(x2)));
+
+% (c) 같은 방법으로 x1과 x3, x2와 x3 사이의 각도 계산
+theta_13 = acosd(dot(x1, x3) / (norm(x1) * norm(x3)));
+theta_23 = acosd(dot(x2, x3) / (norm(x2) * norm(x3)));
+
+% (d) 세 각도를 하나의 벡터 theta에 저장
+theta = [theta_12, theta_13, theta_23];
+
+% (e) 가장 작은 각도를 찾고, 가장 방향이 비슷한 두 센서 번호 출력
+[min_angle, min_idx] = min(theta);
+
+% 인덱스에 따라 어떤 센서 쌍인지 판별하기 위한 조건문 설정
+if min_idx == 1
+    sensor_pair = '센서 1과 센서 2';
+elseif min_idx == 2
+    sensor_pair = '센서 1과 센서 3';
+else
+    sensor_pair = '센서 2와 센서 3';
+end
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(b), (c) 두 센서 사이의 각도 (단위: degree)]');
+fprintf('x1과 x2 사이의 각도: %.4f도\n', theta_12);
+fprintf('x1과 x3 사이의 각도: %.4f도\n', theta_13);
+fprintf('x2와 x3 사이의 각도: %.4f도\n\n', theta_23);
+
+disp('[(d) theta 벡터]');
+disp(theta);
+
+fprintf('[(e) 방향이 가장 비슷한 두 센서 결과]\n');
+fprintf('가장 작은 각도: %.4f도\n', min_angle);
+fprintf('따라서 가장 방향이 비슷한 센서는 [%s] 입니다.\n', sensor_pair);
+
+% 10번 문제 시작
+clear; clc;
+
+% (a) 계수행렬 A와 상수벡터 b 정의
+A = [ 9, -2, -1;
+     -2,  8, -3;
+     -1, -3, 10];
+b = [15; 7; 11];
+
+% (b) 역슬래시(\) 연산자를 이용하여 전류 벡터 I 계산
+I = A \ b;
+
+% (c) det(A)를 계산하여 A가 가역행렬인지 확인
+det_A = det(A);
+
+% (d) 전류 벡터 I의 절댓값 계산
+abs_I = abs(I);
+
+% (e) max(abs(I))를 이용하여 절댓값이 가장 큰 전류와 그 번호(인덱스) 구하기
+[max_current, max_idx] = max(abs_I);
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(a) 계수행렬 A와 상수벡터 b]');
+disp('A ='); disp(A);
+disp('b ='); disp(b);
+
+disp('[(b) 계산된 전류 벡터 I]');
+disp(I);
+
+fprintf('[(c) 가역행렬 확인을 위한 det(A) 계산]\n');
+fprintf('det(A) = %.4f\n', det_A);
+
+% 자동 판별식 추가
+if abs(det_A) > 1e-10
+    disp('-> det(A)가 0이 아니므로 행렬 A는 역행렬이 존재하는 가역행렬(Invertible matrix)입니다.');
+else
+    disp('-> det(A)가 0이므로 행렬 A는 특이행렬(Singular matrix)입니다.');
+end
+fprintf('\n');
+
+disp('[(d) 전류의 절댓값 abs(I)]');
+disp(abs_I);
+
+fprintf('[(e) 절댓값이 가장 큰 전류 및 번호 출력]\n');
+fprintf('절댓값이 가장 큰 전류: %.4f\n', max_current);
+fprintf('해당 전류의 번호: i_%d\n', max_idx);
+
+% 11번 문제 시작
+clear; clc;
+
+% 시간 t 범위 설정
+t = 0:0.01:40;
+
+% (a) y(t) 계산 (벡터 간의 곱셈이므로 반드시 .* 사용)
+y = exp(-0.04 * t) .* (sin(4 * t) + 0.6 * sin(9 * t));
+
+% (b) 보조곡선 u(t), l(t) 계산
+u = 1.6 * exp(-0.04 * t);
+l = -1.6 * exp(-0.04 * t);
+
+% 한눈에 비교할 수 있도록 1x2 subplot 생성
+figure;
+
+% (a), (c) y(t), u(t), l(t)를 같은 그래프에 표시
+subplot(1, 2, 1);
+plot(t, y, 'b-', 'LineWidth', 1.5); hold on;
+plot(t, u, 'r--', 'LineWidth', 1.5);
+plot(t, l, 'r--', 'LineWidth', 1.5); hold off;
+title('(a), (c) Graph of y(t), u(t), l(t)');
+xlabel('t (sec)'); ylabel('Signal Amplitude');
+legend('y(t)', 'u(t)', 'l(t)', 'Location', 'northeast');
+grid on;
+
+% (d) semilogy를 이용하여 |y(t)|의 로그 스케일 그래프 그리기
+subplot(1, 2, 2);
+semilogy(t, abs(y), 'k', 'LineWidth', 1);
+title('(d) Semilogy of |y(t)|');
+xlabel('t (sec)'); ylabel('|y(t)|');
+grid on;
+
+% (e) t=0일 때의 u(t)와 t=40일 때의 u(t) 계산
+% 배열 t의 첫 번째 요소가 0이고 마지막 요소가 40이므로, 
+% 배열 인덱싱(1과 end)을 사용하여 값을 즉시 추출할 수 있습니다.
+u_at_0 = u(1); 
+u_at_40 = u(end); 
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(e) 특정 시간에서의 u(t) 값 출력]');
+fprintf('t = 0일 때의 u(t): %.4f\n', u_at_0);
+fprintf('t = 40일 때의 u(t): %.4f\n', u_at_40);
+
+% 12번 문제 시작
+clear; clc;
+
+% 데이터 입력
+epoch = [1, 2, 5, 10, 20, 50, 100, 200];
+loss = [3.1, 2.4, 1.7, 1.2, 0.83, 0.36, 0.14, 0.06];
+
+% 비교를 위해 1x2 subplot 생성
+figure;
+
+% (a) 일반 그래프 그리기
+subplot(1, 2, 1);
+plot(epoch, loss, 'o-', 'LineWidth', 1.5);
+title('(a) Normal Plot');
+xlabel('epoch'); ylabel('loss');
+grid on;
+
+% (b) 로그 스케일 그래프 그리기
+subplot(1, 2, 2);
+semilogy(epoch, loss, 'o-', 'LineWidth', 1.5);
+title('(b) Semilogy Plot');
+xlabel('epoch'); ylabel('loss');
+grid on;
+
+% (c) 비율 벡터 r 계산
+% 인접한 두 항목 간의 감소율을 구하기 위해 벡터 연산(./)을 수행합니다.
+r = loss(2:end) ./ loss(1:end-1);
+
+% (d) 비율 벡터 r의 평균 계산
+mean_r = mean(r);
+
+% -------------------- 결과 출력 부분 --------------------
+disp('[(c) 비율 벡터 r]');
+disp(r);
+
+fprintf('[(d) 비율 벡터 r의 평균]\n');
+fprintf('평균 비율 = %.4f\n\n', mean_r);
+
+% 코드 실행 시 Command Window에도 판단 결과가 나오도록 자동화
+disp('[(e) 판단 결과 확인]');
+if mean_r < 1
+    disp('-> 평균 비율이 1보다 작으므로 loss가 전반적으로 감소하고 있습니다.');
+else
+    disp('-> 평균 비율이 1 이상이므로 loss가 감소하지 않는 구간이 지배적입니다.');
+end
+
+
+% [(e) 학습 손실 감소 여부 판단]
+% 비율 벡터 r (이전 loss 대비 현재 loss의 비율)을 계산한 결과, 그 평균값이 약 0.6558로 1보다 작게 나왔습니다. 따라서 해당 머신러닝 모델의 loss는 epoch가 진행됨에 따라 전반적으로 잘 감소하고 있다고 판단할 수 있습니다.
